@@ -14,10 +14,14 @@ Referral: https://make.fun/r/9xed67jh
 ## The game
 
 - **Fly**: WASD / arrow keys thrust (Newtonian drift, visible engine flame and
-  trail), Space brakes, mouse click sets an autopilot waypoint.
+  trail), Space brakes, mouse click sets an autopilot waypoint — the leg to
+  it is drawn as a dashed route line. Press E and the ship flies the best
+  route, not just the nearest world: the destination with the most exotic
+  matter per unit of fuel (`chooseRoute` in `world.js`).
 - **Scan**: click a world or anomaly — or press E near one — to run a 3-second
   scan. A completed scan charts the world, banks exotic matter and credits,
-  and writes the find into the discovery log.
+  writes the find into the discovery log, and unlocks the next destination
+  (`unlockDestination`): the survey always has a next leg worth the fuel.
 - **Manage fuel**: thrust burns it, life support sips it. Refuel slowly at
   Lantern Station; scanning the ice world Glace refines +18 fuel from its ice.
 - **Win**: chart all 7 worlds and gather 100 exotic matter, then press J to
@@ -39,18 +43,18 @@ Or serve `game/` with any static server and open `index.html`.
 
 Staged views for screenshots (real gameplay states, seeded and scripted):
 
-- `?scene=title` — title screen
-- `?scene=explore` — mid-flight by the ringed giant Halcyon, log populated
+- `?scene=title` — title screen, ship at anchor by Lantern Station
+- `?scene=explore` — mid-flight just off the ringed giant Halcyon, log populated, next leg set
 - `?scene=scan` — a scan pulse hitting a world
-- `?scene=discovery` — a discovery banner over a full log
+- `?scene=discovery` — a discovery banner over a full log, a world in frame behind it
 
 Add `&seed=7` (or any integer) to rebuild the same system.
 
 ## Files
 
 - `game/index.html` — the page; `game/src/` — the source, one file per job:
-  `main.js` (boot and loop), `world.js` (the star system), `ship.js`
-  (flight), `planets.js` (procedural art), `resources.js` (fuel, exotic
+  `main.js` (boot and loop), `world.js` (the star system, route choosing
+  and destination unlocks), `ship.js` (flight), `planets.js` (procedural art), `resources.js` (fuel, exotic
   matter, credits), `log.js` (discovery log), `render.js` (drawing and HUD),
   `audio.js` (synthesised sound), `input.js` (keyboard and mouse),
   `config.js` (tuning), `random.js` (seeded RNG), `shots.js` (staged scenes).

@@ -4,7 +4,7 @@ import { FUEL_ICE_BONUS, FUEL_IDLE_DRAIN, FUEL_SCAN_DRAIN, FUEL_STATION_RATE, FU
 import { createAudio, ensureAudio, playClick, playDiscovery, playJump, playScanPing, playWarning, startThrust, stopThrust, toggleMute } from './audio.js';
 import { createInput, takeClicks } from './input.js';
 import { addLog, clockText, createLog } from './log.js';
-import { generateWorld, nearestUnscannedPlanet, targetAt } from './world.js';
+import { chooseRoute, generateWorld, targetAt, unlockDestination } from './world.js';
 import { chartOne, createResources, drainFuel, gainCredits, gainExotic, jumpReady, addFuel } from './resources.js';
 import { createShip, setStation, updateShip } from './ship.js';
 import { createStarfield, drawGame, drawGameOver, drawPause, drawTitle, drawWin } from './render.js';
@@ -109,6 +109,10 @@ const game = {
     }
     playDiscovery(audio);
     state.jumpReady = jumpReady(state.res);
+    // A discovery unlocks the next leg: the best route from here, so the
+    // survey always has a next destination worth the fuel.
+    const next = unlockDestination(state.world, state.ship.x, state.ship.y, state.res.fuel);
+    if (next) addLog(state.log, 'info', next.message, state.clock);
     if (state.jumpReady) {
       addLog(state.log, 'success', 'Survey complete — jump drive ready. Press J to go home.', state.clock);
       this.showBanner('JUMP DRIVE READY', 'All 7 worlds charted · 100 exotic matter aboard — press J');
@@ -268,14 +272,17 @@ function handleKeys() {
     announce('Survey restarted.');
   }
   if (once('KeyE') && state.screen === 'play') {
-    const target = nearestUnscannedPlanet(state.world, state.ship.x, state.ship.y);
+    // E flies the best route, not just the nearest world: the destination
+    // with the most exotic matter per unit of fuel.
+    const route = chooseRoute(state.world, state.ship.x, state.ship.y, state.res.fuel);
+    const target = route ? route.target : null;
     const dist = target ? Math.hypot(target.x - state.ship.x, target.y - state.ship.y) : Infinity;
     if (target && dist <= SCAN.range) {
       game.tryStartScan(target);
     } else if (target) {
       state.ship.waypoint = { x: target.x, y: target.y };
       state.scanQueued = target;
-      addLog(state.log, 'info', `Waypoint set — flying to ${target.name}.`, state.clock);
+      addLog(state.log, 'info', `Route: ${target.name ?? target.kind} — ~${route.fuelCost} fuel, ${route.exotic} exotic.`, state.clock);
     } else {
       addLog(state.log, 'info', 'Every world is charted — check the anomalies.', state.clock);
     }

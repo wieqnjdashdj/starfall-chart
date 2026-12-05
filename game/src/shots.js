@@ -5,6 +5,7 @@
 // flight keeps its tank topped up between legs so the demo never strands the ship;
 // every number on screen (fuel spent, exotic found, log lines) is a real result.
 import { SCAN } from './config.js';
+import { nearestUnscannedPlanet } from './world.js';
 
 const STEP = 1 / 60;
 
@@ -48,8 +49,9 @@ export function stageScene(name, game) {
   // Staging plays the survey itself, so the screen must be live before flying.
   state.screen = 'play';
   if (name === 'explore') {
-    // Chart two worlds for a populated log, then fly to the ringed giant and
-    // stop just off it, mid-survey.
+    // Chart two worlds for a populated log, then stop just off the ringed
+    // giant, close enough that the planet fills the frame and the ship reads
+    // against it — not adrift in empty space.
     const aurelia = planetNamed(game, 'AURELIA');
     const brine = planetNamed(game, 'BRINE');
     const halcyon = planetNamed(game, 'HALCYON');
@@ -58,7 +60,7 @@ export function stageScene(name, game) {
     flyTo(game, brine.x - 260, brine.y, 40);
     scanBody(game, brine);
     state.res.fuel = 100;
-    flyTo(game, halcyon.x - halcyon.radius - 260, halcyon.y - 120, 45);
+    flyTo(game, halcyon.x - halcyon.radius - 150, halcyon.y - 60, 45);
     state.screen = 'play';
     return 'play';
   }
@@ -77,7 +79,8 @@ export function stageScene(name, game) {
   }
   if (name === 'discovery') {
     // A full log: three worlds and one anomaly charted, the last discovery's
-    // banner still on screen.
+    // banner still on screen — and a world in the frame behind it, so the
+    // frame shows the game, not just the banner.
     const aurelia = planetNamed(game, 'AURELIA');
     const brine = planetNamed(game, 'BRINE');
     const glace = planetNamed(game, 'GLACE');
@@ -90,6 +93,14 @@ export function stageScene(name, game) {
     scanBody(game, glace);
     flyTo(game, anomaly.x + 200, anomaly.y, 40);
     scanBody(game, anomaly);
+    const bannerTitle = state.banner ? state.banner.title : null;
+    const bannerSub = state.banner ? state.banner.sub : null;
+    // Fly to the nearest world so the banner hangs over a planet, then put
+    // the discovery banner back up (the flight outlasts its 3.6 s).
+    const nearest = nearestUnscannedPlanet(state.world, anomaly.x, anomaly.y)
+      ?? state.world.planets[0];
+    flyTo(game, nearest.x - nearest.radius - 200, nearest.y, 45);
+    if (bannerTitle) game.showBanner(bannerTitle, bannerSub);
     state.screen = 'play';
     return 'play';
   }

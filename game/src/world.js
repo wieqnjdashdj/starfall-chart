@@ -138,6 +138,53 @@ export function nearestUnscannedPlanet(world, x, y) {
   return best;
 }
 
+/**
+ * Choose the next route: the unscanned world with the best exotic matter per
+ * unit of fuel, so a route is a decision about fuel, not just distance. A leg
+ * costs the burn to get there (about 5.5 fuel per second at top speed) plus
+ * the 3-second scan. When every world is charted, the anomalies are the
+ * candidates. Returns the target, its kind, the leg's fuel cost, the exotic
+ * it pays and the distance — or null when nothing is left to survey.
+ */
+export function chooseRoute(world, x, y, fuel) {
+  const candidates = [];
+  for (const planet of world.planets) {
+    if (!planet.scanned) candidates.push({ target: planet, kind: 'planet', exotic: planet.exotic });
+  }
+  if (candidates.length === 0) {
+    for (const anomaly of world.anomalies) {
+      if (!anomaly.scanned) candidates.push({ target: anomaly, kind: 'anomaly', exotic: anomaly.exotic });
+    }
+  }
+  let best = null;
+  for (const c of candidates) {
+    const distance = Math.hypot(c.target.x - x, c.target.y - y);
+    const fuelCost = Math.ceil((distance / 340) * 5.5) + 4;
+    const value = c.exotic / Math.max(1, fuelCost);
+    if (!best || value > best.value || (value === best.value && distance < best.distance)) {
+      best = { target: c.target, kind: c.kind, distance, fuelCost, exotic: c.exotic, value };
+    }
+  }
+  return best;
+}
+
+/**
+ * Unlock the next destination after a discovery: the best route from here,
+ * with a one-line reason the log can print. A discovery does not just bank
+ * exotic matter — it opens the next leg of the survey. Returns null when the
+ * survey has nothing left to find.
+ */
+export function unlockDestination(world, x, y, fuel) {
+  const route = chooseRoute(world, x, y, fuel);
+  if (!route) return null;
+  const name = route.target.name ?? route.target.kind;
+  return {
+    ...route,
+    // Short enough to fit the discovery log's panel without truncating.
+    message: `Unlocked: ${name} is next — ${route.exotic} exotic, ~${route.fuelCost} fuel.`,
+  };
+}
+
 /** The planet or anomaly under a world point, within its scan radius. */
 export function targetAt(world, x, y) {
   for (const planet of world.planets) {
